@@ -1,0 +1,1050 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Crucigrama Data Science</title>
+  <style>
+    :root {
+      --bg: #f4f7fb;
+      --card: #ffffff;
+      --text: #1f2937;
+      --muted: #64748b;
+      --primary: #2563eb;
+      --primary-dark: #1d4ed8;
+      --ok: #16a34a;
+      --bad: #dc2626;
+      --warn: #f59e0b;
+      --border: #cbd5e1;
+      --empty: #e2e8f0;
+      --shadow: 0 15px 40px rgba(15, 23, 42, 0.12);
+    }
+
+    * { box-sizing: border-box; }
+
+    body {
+      margin: 0;
+      font-family: Arial, Helvetica, sans-serif;
+      background: radial-gradient(circle at top, #e0f2fe 0, var(--bg) 38%, #eef2ff 100%);
+      color: var(--text);
+      min-height: 100vh;
+    }
+
+    .hidden { display: none !important; }
+
+    .start-screen {
+      min-height: 100vh;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      padding: 24px;
+    }
+
+    .start-card, .modal-card {
+      width: min(520px, 100%);
+      background: var(--card);
+      border-radius: 24px;
+      box-shadow: var(--shadow);
+      padding: 32px;
+      border: 1px solid rgba(148, 163, 184, 0.35);
+    }
+
+    .start-card h1, .modal-card h2 {
+      margin: 0 0 10px;
+      font-size: 30px;
+      color: #0f172a;
+    }
+
+    .start-card p {
+      margin: 0 0 24px;
+      color: var(--muted);
+      line-height: 1.5;
+    }
+
+    label {
+      display: block;
+      font-weight: 700;
+      margin-bottom: 8px;
+    }
+
+    input[type="text"] {
+      width: 100%;
+      padding: 12px 14px;
+      border: 1px solid var(--border);
+      border-radius: 14px;
+      font-size: 16px;
+      outline: none;
+      transition: border-color 0.2s, box-shadow 0.2s;
+    }
+
+    input[type="text"]:focus {
+      border-color: var(--primary);
+      box-shadow: 0 0 0 4px rgba(37, 99, 235, 0.14);
+    }
+
+    .error-message {
+      margin-top: 8px;
+      color: var(--bad);
+      font-weight: 700;
+      font-size: 14px;
+      min-height: 18px;
+    }
+
+    button {
+      border: 0;
+      cursor: pointer;
+      border-radius: 14px;
+      font-weight: 800;
+      transition: transform 0.15s, background 0.2s, opacity 0.2s;
+    }
+
+    button:hover { transform: translateY(-1px); }
+    button:disabled { cursor: not-allowed; opacity: 0.55; transform: none; }
+
+    .btn-primary {
+      background: var(--primary);
+      color: #fff;
+      padding: 13px 18px;
+      font-size: 16px;
+      width: 100%;
+      margin-top: 12px;
+    }
+
+    .btn-primary:hover { background: var(--primary-dark); }
+
+    .btn-secondary {
+      background: #e2e8f0;
+      color: #0f172a;
+      padding: 10px 14px;
+    }
+
+    .btn-danger {
+      background: var(--bad);
+      color: #fff;
+      padding: 10px 14px;
+    }
+
+    .app {
+      width: min(1500px, 100%);
+      margin: 0 auto;
+      padding: 18px;
+    }
+
+    .topbar {
+      position: sticky;
+      top: 0;
+      z-index: 20;
+      display: grid;
+      grid-template-columns: 1fr auto 1fr;
+      gap: 12px;
+      align-items: center;
+      background: rgba(255, 255, 255, 0.92);
+      backdrop-filter: blur(12px);
+      border: 1px solid rgba(148, 163, 184, 0.35);
+      box-shadow: 0 10px 30px rgba(15, 23, 42, 0.08);
+      border-radius: 20px;
+      padding: 14px 16px;
+      margin-bottom: 16px;
+    }
+
+    .player-name {
+      font-size: 18px;
+      font-weight: 900;
+      color: #0f172a;
+    }
+
+    .timer {
+      font-size: 24px;
+      font-weight: 900;
+      color: var(--primary-dark);
+      background: #dbeafe;
+      padding: 10px 16px;
+      border-radius: 16px;
+      letter-spacing: 1px;
+    }
+
+    .actions {
+      display: flex;
+      justify-content: flex-end;
+      gap: 10px;
+      flex-wrap: wrap;
+    }
+
+    .status-pill {
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+      border-radius: 999px;
+      padding: 9px 12px;
+      font-weight: 800;
+      background: #fef3c7;
+      color: #92400e;
+      margin-top: 8px;
+    }
+
+    .status-pill.finished {
+      background: #dcfce7;
+      color: #166534;
+    }
+
+    .layout {
+      display: grid;
+      grid-template-columns: minmax(700px, 1.35fr) minmax(340px, 0.65fr);
+      gap: 16px;
+      align-items: start;
+    }
+
+    .panel {
+      background: var(--card);
+      border-radius: 22px;
+      box-shadow: var(--shadow);
+      border: 1px solid rgba(148, 163, 184, 0.35);
+      padding: 18px;
+    }
+
+    .panel h2 {
+      margin: 0 0 12px;
+      font-size: 20px;
+    }
+
+    .crossword-wrap {
+      overflow: auto;
+      padding: 8px;
+      border-radius: 18px;
+      background: linear-gradient(180deg, #ffffff, #f8fafc);
+      border: 1px solid #e2e8f0;
+    }
+
+    .crossword {
+      display: grid;
+      gap: 2px;
+      width: max-content;
+      margin: 0 auto;
+      user-select: none;
+    }
+
+    .cell {
+      position: relative;
+      width: 34px;
+      height: 34px;
+    }
+
+    .cell.empty {
+      background: transparent;
+    }
+
+    .cell input {
+      width: 34px;
+      height: 34px;
+      text-align: center;
+      text-transform: uppercase;
+      font-weight: 900;
+      font-size: 17px;
+      border: 1px solid #334155;
+      background: #fff;
+      border-radius: 3px;
+      outline: none;
+      padding: 0;
+    }
+
+    .cell input:focus {
+      background: #dbeafe;
+      border-color: var(--primary);
+      box-shadow: 0 0 0 2px rgba(37, 99, 235, 0.25);
+    }
+
+    .cell.correct input {
+      background: #dcfce7;
+      border-color: var(--ok);
+      color: #166534;
+    }
+
+    .cell.incorrect input {
+      background: #fee2e2;
+      border-color: var(--bad);
+      color: #991b1b;
+    }
+
+    .cell.locked input {
+      pointer-events: none;
+    }
+
+    .num {
+      position: absolute;
+      top: 1px;
+      left: 3px;
+      font-size: 9px;
+      line-height: 1;
+      color: #0f172a;
+      font-weight: 900;
+      z-index: 2;
+    }
+
+    .side-grid {
+      display: grid;
+      gap: 16px;
+    }
+
+    .selected-words {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px;
+      min-height: 40px;
+    }
+
+    .tag {
+      padding: 8px 10px;
+      background: #eef2ff;
+      color: #3730a3;
+      border-radius: 999px;
+      font-weight: 800;
+      font-size: 13px;
+      border: 1px solid #c7d2fe;
+    }
+
+    .progress {
+      height: 12px;
+      border-radius: 999px;
+      background: #e2e8f0;
+      overflow: hidden;
+      margin: 10px 0 6px;
+    }
+
+    .progress > div {
+      height: 100%;
+      width: 0%;
+      background: var(--ok);
+      transition: width 0.3s;
+    }
+
+    .clues {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 16px;
+      margin-top: 16px;
+    }
+
+    .clue-list h3 {
+      margin: 0 0 8px;
+      text-align: center;
+      font-size: 19px;
+      color: #0f172a;
+    }
+
+    .clue-item {
+      display: grid;
+      grid-template-columns: 42px 1fr auto;
+      gap: 8px;
+      align-items: start;
+      padding: 9px 8px;
+      border-bottom: 1px solid #e2e8f0;
+      font-size: 14px;
+      line-height: 1.35;
+    }
+
+    .clue-number {
+      font-weight: 900;
+      color: var(--primary-dark);
+    }
+
+    .clue-text.done {
+      text-decoration: line-through;
+      color: var(--ok);
+      font-weight: 700;
+    }
+
+    .check-word {
+      padding: 6px 8px;
+      font-size: 12px;
+      background: #f1f5f9;
+      color: #0f172a;
+      border: 1px solid #cbd5e1;
+    }
+
+    .small-note {
+      color: var(--muted);
+      font-size: 13px;
+      line-height: 1.45;
+      margin: 8px 0 0;
+    }
+
+    .modal-backdrop {
+      position: fixed;
+      inset: 0;
+      background: rgba(15, 23, 42, 0.55);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      z-index: 50;
+      padding: 20px;
+    }
+
+    .result-box {
+      background: #f8fafc;
+      border: 1px solid #e2e8f0;
+      border-radius: 16px;
+      padding: 14px;
+      margin: 14px 0;
+      line-height: 1.7;
+    }
+
+    @media (max-width: 1050px) {
+      .layout { grid-template-columns: 1fr; }
+      .topbar { grid-template-columns: 1fr; text-align: center; }
+      .actions { justify-content: center; }
+      .player-name { text-align: center; }
+    }
+
+    @media (max-width: 760px) {
+      .clues { grid-template-columns: 1fr; }
+      .cell, .cell input { width: 28px; height: 28px; font-size: 14px; }
+      .start-card { padding: 24px; }
+    }
+  </style>
+</head>
+<body>
+  <section id="startScreen" class="start-screen">
+    <div class="start-card">
+      <h1>Crucigrama de Data Science</h1>
+      <p>Ingresa tu nombre y apellido para iniciar. El cronómetro empezará cuando presiones <strong>Iniciar juego</strong>.</p>
+      <label for="playerInput">Nombre y apellido</label>
+      <input id="playerInput" type="text" placeholder="Ejemplo: Ana Pérez" autocomplete="name" />
+      <div id="nameError" class="error-message"></div>
+      <button id="startBtn" class="btn-primary">Iniciar juego</button>
+    </div>
+  </section>
+
+  <main id="app" class="app hidden">
+    <header class="topbar">
+      <div>
+        <div id="playerName" class="player-name"></div>
+        <div id="gameStatus" class="status-pill">Juego en progreso</div>
+      </div>
+      <div id="timer" class="timer">00:00</div>
+      <div class="actions">
+        <button id="validateAllBtn" class="btn-secondary">Validar todo</button>
+        <button id="finishBtn" class="btn-danger">Finalizar</button>
+        <button id="restartBtn" class="btn-secondary">Nuevo juego</button>
+      </div>
+    </header>
+
+    <section class="layout">
+      <div class="panel">
+        <h2>Completa el crucigrama</h2>
+        <div class="crossword-wrap">
+          <div id="crossword" class="crossword"></div>
+        </div>
+        <div class="clues">
+          <div class="clue-list">
+            <h3>Horizontales</h3>
+            <div id="acrossClues"></div>
+          </div>
+          <div class="clue-list">
+            <h3>Verticales</h3>
+            <div id="downClues"></div>
+          </div>
+        </div>
+      </div>
+
+      <aside class="side-grid">
+        <div class="panel">
+          <h2>Progreso</h2>
+          <div><strong id="progressText">0 / 50</strong> palabras correctas</div>
+          <div class="progress"><div id="progressBar"></div></div>
+          <p class="small-note">La palabra se valida automáticamente cuando completas todas sus letras. También puedes validar con el botón de cada pista.</p>
+        </div>
+
+        <div class="panel">
+          <h2>Palabras completadas</h2>
+          <div id="selectedWords" class="selected-words"></div>
+        </div>
+      </aside>
+    </section>
+  </main>
+
+  <div id="resultModal" class="modal-backdrop hidden">
+    <div class="modal-card">
+      <h2>Juego terminado</h2>
+      <div id="resultSummary" class="result-box"></div>
+      <button id="closeModalBtn" class="btn-primary">Cerrar resumen</button>
+    </div>
+  </div>
+
+  <script>
+    const diccionarioDataScience = {
+      "Python": "Lenguaje de programación fácil de aprender y muy usado en datos e inteligencia artificial.",
+      "Inteligencia Artificial": "Tecnología que permite a las computadoras realizar tareas que parecen inteligentes.",
+      "Machine Learning": "Rama de la IA donde una máquina aprende patrones usando datos históricos.",
+      "Deep Learning": "Técnica de Machine Learning que usa redes neuronales profundas para patrones complejos.",
+      "Datos": "Información que podemos guardar, medir y analizar para tomar decisiones.",
+      "Big Data": "Conjunto de datos tan masivo que necesita herramientas especiales para su procesamiento.",
+      "Estadística": "Área que permite recolectar, resumir e interpretar datos para obtener conclusiones.",
+      "Media": "Valor promedio que se obtiene al sumar todos los datos y dividirlos por la cantidad.",
+      "Mediana": "Valor central que divide a los datos en dos partes iguales cuando están ordenados.",
+      "Moda": "Valor o dato que aparece con mayor frecuencia en un conjunto determinado.",
+      "Datos Numéricos": "Datos que representan cantidades y se pueden operar matemáticamente.",
+      "Datos Categóricos": "Datos que representan grupos, etiquetas, nombres o categorías específicas.",
+      "Variable": "Característica que puede cambiar entre diferentes personas, objetos o registros.",
+      "Dataset": "Conjunto organizado de datos, normalmente presentado en forma de tabla con filas y columnas.",
+      "Columna": "Parte vertical de una tabla que representa una característica o variable única.",
+      "Fila": "Parte horizontal de una tabla que representa un registro completo o una observación.",
+      "Outliers": "Valores que son muy diferentes o están muy alejados del resto de los datos del grupo.",
+      "Histograma": "Gráfico que muestra visualmente cómo se distribuyen los datos numéricos por rangos.",
+      "Boxplot": "Gráfico que resume la distribución de datos y ayuda a detectar valores atípicos fácilmente.",
+      "Gráfico de Barras": "Gráfico que compara cantidades o frecuencias entre diferentes categorías nominales.",
+      "Gráfico de Líneas": "Gráfico que muestra cambios de un valor específico a lo largo de un periodo de tiempo.",
+      "Gráfico Circular": "Gráfico que muestra proporciones o porcentajes de un total usando sectores circulares.",
+      "Dispersión": "Gráfico de puntos que muestra la relación visual entre dos variables numéricas distintas.",
+      "Correlación": "Medida estadística que indica si dos variables se relacionan o cambian juntas.",
+      "Regresión Lineal": "Modelo que busca predecir un valor numérico continuo trazando una línea recta óptima.",
+      "Clasificación": "Técnica de Machine Learning que asigna cada dato a una categoría o clase específica.",
+      "Clustering": "Técnica que agrupa datos similares automáticamente sin tener categorías previas definidas.",
+      "Árbol de Decisión": "Modelo lógico que toma decisiones usando preguntas ramificadas con respuestas sí/no.",
+      "Random Forest": "Modelo que combina múltiples árboles de decisión para mejorar la predicción final.",
+      "Red Neuronal": "Modelo inspirado en el cerebro que aprende patrones complejos a partir de datos masivos.",
+      "Neurona Artificial": "Unidad básica de una red neuronal que recibe datos de entrada y produce una salida lógica.",
+      "Entrenamiento": "Proceso donde un modelo computacional aprende patrones usando datos de ejemplo reales.",
+      "Predicción": "Resultado estimado que un modelo entrega después de procesar nuevos datos aprendidos.",
+      "Modelo": "Sistema matemático que aprende patrones de datos para responder o predecir resultados.",
+      "Algoritmo": "Conjunto de pasos lógicos y ordenados que se siguen para resolver un problema específico.",
+      "Exactitud": "Métrica que indica el porcentaje de predicciones totales que el modelo realizó correctamente.",
+      "Error": "Diferencia cuantificable entre lo que el modelo predijo y el valor que realmente ocurrió.",
+      "Matriz de Confusión": "Tabla comparativa que detalla los aciertos y equivocaciones de un modelo de clasificación.",
+      "Limpieza de Datos": "Proceso de corregir, completar o eliminar registros incorrectos o innecesarios.",
+      "Valores Nulos": "Espacios vacíos o datos faltantes dentro de una tabla de información organizada.",
+      "Normalización": "Técnica para transformar valores numéricos a una escala común, usualmente entre 0 y 1.",
+      "Escalamiento": "Proceso de ajustar el rango de los valores para que tengan tamaños numéricos comparables.",
+      "Feature": "Atributo o variable individual que se utiliza como entrada para entrenar un modelo.",
+      "Target": "Variable específica que el modelo intenta predecir al final de su procesamiento.",
+      "Train": "Subconjunto de los datos totales usado exclusivamente para que el modelo aprenda patrones.",
+      "Test": "Parte de los datos guardada para verificar si el modelo funciona bien con datos nuevos.",
+      "Validación": "Proceso intermedio para revisar si el modelo es capaz de generalizar correctamente sus respuestas.",
+      "Dashboard": "Panel visual que resume datos clave mediante gráficos, indicadores y métricas interactivas.",
+      "Base de Datos": "Sistema digital donde se almacena información de forma organizada para consultas rápidas.",
+      "SQL": "Lenguaje estandarizado para consultar, filtrar y modificar información en bases de datos."
+    };
+
+    const GRID_SIZE = 32;
+    const TOTAL_WORDS = 50;
+    const DIRECTIONS = {
+      across: { dr: 0, dc: 1, label: "Horizontal" },
+      down: { dr: 1, dc: 0, label: "Vertical" }
+    };
+
+    let player = "";
+    let seconds = 0;
+    let timerInterval = null;
+    let finished = false;
+    let grid = [];
+    let placedWords = [];
+    let cells = new Map();
+    let completed = new Set();
+
+    const startScreen = document.getElementById("startScreen");
+    const app = document.getElementById("app");
+    const playerInput = document.getElementById("playerInput");
+    const nameError = document.getElementById("nameError");
+    const startBtn = document.getElementById("startBtn");
+    const playerName = document.getElementById("playerName");
+    const timer = document.getElementById("timer");
+    const gameStatus = document.getElementById("gameStatus");
+    const crossword = document.getElementById("crossword");
+    const acrossClues = document.getElementById("acrossClues");
+    const downClues = document.getElementById("downClues");
+    const selectedWords = document.getElementById("selectedWords");
+    const progressText = document.getElementById("progressText");
+    const progressBar = document.getElementById("progressBar");
+    const validateAllBtn = document.getElementById("validateAllBtn");
+    const finishBtn = document.getElementById("finishBtn");
+    const restartBtn = document.getElementById("restartBtn");
+    const resultModal = document.getElementById("resultModal");
+    const resultSummary = document.getElementById("resultSummary");
+    const closeModalBtn = document.getElementById("closeModalBtn");
+
+    startBtn.addEventListener("click", startGame);
+    playerInput.addEventListener("keydown", (e) => {
+      if (e.key === "Enter") startGame();
+    });
+    validateAllBtn.addEventListener("click", validateAllWords);
+    finishBtn.addEventListener("click", finishGame);
+    restartBtn.addEventListener("click", () => window.location.reload());
+    closeModalBtn.addEventListener("click", () => resultModal.classList.add("hidden"));
+
+    function normalizeWord(word) {
+      return word
+        .toUpperCase()
+        .normalize("NFD")
+        .replace(/[\u0300-\u036f]/g, "")
+        .replace(/Ñ/g, "N")
+        .replace(/[^A-Z0-9]/g, "");
+    }
+
+    function shuffle(array) {
+      const copy = [...array];
+      for (let i = copy.length - 1; i > 0; i--) {
+        const j = Math.floor(Math.random() * (i + 1));
+        [copy[i], copy[j]] = [copy[j], copy[i]];
+      }
+      return copy;
+    }
+
+    function createEmptyGrid() {
+      return Array.from({ length: GRID_SIZE }, () => Array.from({ length: GRID_SIZE }, () => null));
+    }
+
+    function startGame() {
+      const value = playerInput.value.trim().replace(/\s+/g, " ");
+      if (value.split(" ").length < 2) {
+        nameError.textContent = "Escribe nombre y apellido para iniciar.";
+        return;
+      }
+
+      player = value;
+      playerName.textContent = `Jugador/a: ${player}`;
+      startScreen.classList.add("hidden");
+      app.classList.remove("hidden");
+      generateGame();
+      startTimer();
+    }
+
+    function startTimer() {
+      timerInterval = setInterval(() => {
+        seconds++;
+        timer.textContent = formatTime(seconds);
+      }, 1000);
+    }
+
+    function stopTimer() {
+      clearInterval(timerInterval);
+      timerInterval = null;
+    }
+
+    function formatTime(totalSeconds) {
+      const min = String(Math.floor(totalSeconds / 60)).padStart(2, "0");
+      const sec = String(totalSeconds % 60).padStart(2, "0");
+      return `${min}:${sec}`;
+    }
+
+    function generateGame() {
+      const entries = Object.entries(diccionarioDataScience).map(([word, definition]) => ({
+        original: word,
+        answer: normalizeWord(word),
+        definition
+      }));
+
+      for (let attempt = 0; attempt < 80; attempt++) {
+        grid = createEmptyGrid();
+        placedWords = [];
+        const wordPool = shuffle(entries).sort((a, b) => b.answer.length - a.answer.length);
+        placeFirstWord(wordPool[0]);
+
+        for (const item of wordPool.slice(1)) {
+          if (placedWords.length >= TOTAL_WORDS) break;
+          placeWord(item);
+        }
+
+        if (placedWords.length >= TOTAL_WORDS) break;
+      }
+
+      if (placedWords.length < TOTAL_WORDS) {
+        alert(`Solo se pudieron ubicar ${placedWords.length} palabras. Recarga para generar otro tablero.`);
+      }
+
+      cropAndNumberGrid();
+      renderCrossword();
+      renderClues();
+      updateProgress();
+    }
+
+    function placeFirstWord(item) {
+      const row = Math.floor(GRID_SIZE / 2);
+      const col = Math.floor((GRID_SIZE - item.answer.length) / 2);
+      writeWord(item, row, col, "across");
+    }
+
+    function placeWord(item) {
+      const candidates = [];
+
+      for (let r = 0; r < GRID_SIZE; r++) {
+        for (let c = 0; c < GRID_SIZE; c++) {
+          const letter = grid[r][c];
+          if (!letter) continue;
+
+          for (let i = 0; i < item.answer.length; i++) {
+            if (item.answer[i] !== letter) continue;
+            for (const direction of ["across", "down"]) {
+              const { dr, dc } = DIRECTIONS[direction];
+              const startR = r - dr * i;
+              const startC = c - dc * i;
+              const score = canPlace(item.answer, startR, startC, direction);
+              if (score > 0) candidates.push({ item, row: startR, col: startC, direction, score });
+            }
+          }
+        }
+      }
+
+      if (!candidates.length) return false;
+      candidates.sort((a, b) => b.score - a.score || Math.random() - 0.5);
+      const best = candidates[0];
+      writeWord(best.item, best.row, best.col, best.direction);
+      return true;
+    }
+
+    function canPlace(answer, row, col, direction) {
+      const { dr, dc } = DIRECTIONS[direction];
+      let intersections = 0;
+
+      const beforeR = row - dr;
+      const beforeC = col - dc;
+      const afterR = row + dr * answer.length;
+      const afterC = col + dc * answer.length;
+
+      if (!inside(row, col) || !inside(row + dr * (answer.length - 1), col + dc * (answer.length - 1))) return 0;
+      if (inside(beforeR, beforeC) && grid[beforeR][beforeC]) return 0;
+      if (inside(afterR, afterC) && grid[afterR][afterC]) return 0;
+
+      for (let i = 0; i < answer.length; i++) {
+        const r = row + dr * i;
+        const c = col + dc * i;
+        const current = grid[r][c];
+
+        if (current && current !== answer[i]) return 0;
+        if (current === answer[i]) {
+          intersections++;
+        } else {
+          const sideA = direction === "across" ? [r - 1, c] : [r, c - 1];
+          const sideB = direction === "across" ? [r + 1, c] : [r, c + 1];
+          if (inside(sideA[0], sideA[1]) && grid[sideA[0]][sideA[1]]) return 0;
+          if (inside(sideB[0], sideB[1]) && grid[sideB[0]][sideB[1]]) return 0;
+        }
+      }
+
+      return intersections;
+    }
+
+    function inside(r, c) {
+      return r >= 0 && r < GRID_SIZE && c >= 0 && c < GRID_SIZE;
+    }
+
+    function writeWord(item, row, col, direction) {
+      const { dr, dc } = DIRECTIONS[direction];
+      const id = placedWords.length + 1;
+
+      for (let i = 0; i < item.answer.length; i++) {
+        grid[row + dr * i][col + dc * i] = item.answer[i];
+      }
+
+      placedWords.push({
+        id,
+        clueNumber: id,
+        original: item.original,
+        answer: item.answer,
+        definition: item.definition,
+        row,
+        col,
+        direction,
+        cells: Array.from({ length: item.answer.length }, (_, i) => ({ row: row + dr * i, col: col + dc * i }))
+      });
+    }
+
+    function cropAndNumberGrid() {
+      let minR = GRID_SIZE, minC = GRID_SIZE, maxR = 0, maxC = 0;
+      for (let r = 0; r < GRID_SIZE; r++) {
+        for (let c = 0; c < GRID_SIZE; c++) {
+          if (grid[r][c]) {
+            minR = Math.min(minR, r);
+            minC = Math.min(minC, c);
+            maxR = Math.max(maxR, r);
+            maxC = Math.max(maxC, c);
+          }
+        }
+      }
+
+      const pad = 1;
+      minR = Math.max(0, minR - pad);
+      minC = Math.max(0, minC - pad);
+      maxR = Math.min(GRID_SIZE - 1, maxR + pad);
+      maxC = Math.min(GRID_SIZE - 1, maxC + pad);
+
+      const newGrid = [];
+      for (let r = minR; r <= maxR; r++) {
+        const row = [];
+        for (let c = minC; c <= maxC; c++) row.push(grid[r][c]);
+        newGrid.push(row);
+      }
+
+      placedWords = placedWords.map(word => ({
+        ...word,
+        row: word.row - minR,
+        col: word.col - minC,
+        cells: word.cells.map(cell => ({ row: cell.row - minR, col: cell.col - minC }))
+      }));
+
+      grid = newGrid;
+
+      const startMap = new Map();
+      placedWords.forEach(word => {
+        const key = `${word.row},${word.col}`;
+        if (!startMap.has(key)) startMap.set(key, []);
+        startMap.get(key).push(word);
+      });
+
+      let number = 1;
+      [...startMap.keys()]
+        .map(key => key.split(",").map(Number))
+        .sort((a, b) => a[0] - b[0] || a[1] - b[1])
+        .forEach(([r, c]) => {
+          startMap.get(`${r},${c}`).forEach(word => word.clueNumber = number);
+          number++;
+        });
+    }
+
+    function renderCrossword() {
+      cells.clear();
+      crossword.innerHTML = "";
+      crossword.style.gridTemplateColumns = `repeat(${grid[0].length}, 34px)`;
+
+      for (let r = 0; r < grid.length; r++) {
+        for (let c = 0; c < grid[0].length; c++) {
+          const cell = document.createElement("div");
+          cell.className = grid[r][c] ? "cell" : "cell empty";
+          cell.dataset.row = r;
+          cell.dataset.col = c;
+
+          if (grid[r][c]) {
+            const starts = placedWords.filter(w => w.row === r && w.col === c);
+            if (starts.length) {
+              const num = document.createElement("span");
+              num.className = "num";
+              num.textContent = starts[0].clueNumber;
+              cell.appendChild(num);
+            }
+
+            const input = document.createElement("input");
+            input.maxLength = 1;
+            input.dataset.row = r;
+            input.dataset.col = c;
+            input.setAttribute("aria-label", `Celda fila ${r + 1}, columna ${c + 1}`);
+            input.addEventListener("input", handleCellInput);
+            input.addEventListener("keydown", handleCellKeydown);
+            cell.appendChild(input);
+            cells.set(`${r},${c}`, { cell, input, answer: grid[r][c] });
+          }
+
+          crossword.appendChild(cell);
+        }
+      }
+    }
+
+    function renderClues() {
+      acrossClues.innerHTML = "";
+      downClues.innerHTML = "";
+
+      const across = placedWords.filter(w => w.direction === "across").sort((a, b) => a.clueNumber - b.clueNumber);
+      const down = placedWords.filter(w => w.direction === "down").sort((a, b) => a.clueNumber - b.clueNumber);
+
+      across.forEach(word => acrossClues.appendChild(createClueItem(word)));
+      down.forEach(word => downClues.appendChild(createClueItem(word)));
+    }
+
+    function createClueItem(word) {
+      const item = document.createElement("div");
+      item.className = "clue-item";
+      item.id = `clue-${word.id}`;
+
+      const number = document.createElement("div");
+      number.className = "clue-number";
+      number.textContent = `${word.clueNumber}.`;
+
+      const text = document.createElement("div");
+      text.className = "clue-text";
+      text.textContent = word.definition;
+
+      const btn = document.createElement("button");
+      btn.className = "check-word";
+      btn.textContent = "Validar";
+      btn.addEventListener("click", () => validateWord(word, true));
+
+      item.append(number, text, btn);
+      return item;
+    }
+
+    function handleCellInput(e) {
+      if (finished) return;
+      const input = e.target;
+      input.value = normalizeWord(input.value).slice(0, 1);
+      clearCellState(input.dataset.row, input.dataset.col);
+      validateCompletedWordsAt(Number(input.dataset.row), Number(input.dataset.col));
+      moveToNextInput(input);
+    }
+
+    function handleCellKeydown(e) {
+      if (finished) return;
+      const input = e.target;
+      const r = Number(input.dataset.row);
+      const c = Number(input.dataset.col);
+
+      if (e.key === "Backspace" && !input.value) {
+        e.preventDefault();
+        focusCell(r, c - 1) || focusCell(r - 1, c);
+      }
+
+      const moves = {
+        ArrowRight: [r, c + 1],
+        ArrowLeft: [r, c - 1],
+        ArrowDown: [r + 1, c],
+        ArrowUp: [r - 1, c]
+      };
+      if (moves[e.key]) {
+        e.preventDefault();
+        focusCell(moves[e.key][0], moves[e.key][1]);
+      }
+    }
+
+    function clearCellState(row, col) {
+      const data = cells.get(`${row},${col}`);
+      if (!data) return;
+      data.cell.classList.remove("incorrect");
+    }
+
+    function moveToNextInput(input) {
+      if (!input.value) return;
+      const r = Number(input.dataset.row);
+      const c = Number(input.dataset.col);
+      focusCell(r, c + 1) || focusCell(r + 1, c);
+    }
+
+    function focusCell(r, c) {
+      const data = cells.get(`${r},${c}`);
+      if (!data || data.input.disabled) return false;
+      data.input.focus();
+      return true;
+    }
+
+    function validateCompletedWordsAt(row, col) {
+      const related = placedWords.filter(word => word.cells.some(cell => cell.row === row && cell.col === col));
+      related.forEach(word => {
+        if (isWordFilled(word)) validateWord(word, false);
+      });
+    }
+
+    function isWordFilled(word) {
+      return word.cells.every(({ row, col }) => cells.get(`${row},${col}`).input.value.trim() !== "");
+    }
+
+    function getTypedWord(word) {
+      return word.cells.map(({ row, col }) => cells.get(`${row},${col}`).input.value || "").join("");
+    }
+
+    function validateWord(word, showIncomplete) {
+      if (completed.has(word.id)) return true;
+
+      if (!isWordFilled(word)) {
+        if (showIncomplete) markWord(word, "incorrect");
+        return false;
+      }
+
+      const typed = getTypedWord(word);
+      const isCorrect = typed === word.answer;
+      markWord(word, isCorrect ? "correct" : "incorrect");
+
+      if (isCorrect) {
+        completed.add(word.id);
+        markClueDone(word);
+        updateProgress();
+        checkWin();
+      }
+
+      return isCorrect;
+    }
+
+    function markWord(word, state) {
+      word.cells.forEach(({ row, col }) => {
+        const data = cells.get(`${row},${col}`);
+        data.cell.classList.remove("correct", "incorrect");
+        data.cell.classList.add(state);
+      });
+    }
+
+    function markClueDone(word) {
+      const clue = document.querySelector(`#clue-${word.id} .clue-text`);
+      if (clue) clue.classList.add("done");
+
+      const btn = document.querySelector(`#clue-${word.id} .check-word`);
+      if (btn) {
+        btn.textContent = "OK";
+        btn.disabled = true;
+      }
+    }
+
+    function validateAllWords() {
+      placedWords.forEach(word => validateWord(word, true));
+    }
+
+    function updateProgress() {
+      const count = completed.size;
+      progressText.textContent = `${count} / ${placedWords.length}`;
+      progressBar.style.width = `${(count / placedWords.length) * 100}%`;
+      selectedWords.innerHTML = "";
+
+      if (count === 0) {
+        selectedWords.innerHTML = `<span class="small-note">Todavía no hay palabras completadas.</span>`;
+      } else {
+        placedWords
+          .filter(word => completed.has(word.id))
+          .sort((a, b) => a.clueNumber - b.clueNumber)
+          .forEach(word => {
+            const tag = document.createElement("span");
+            tag.className = "tag";
+            tag.textContent = `${word.clueNumber}. ${word.original}`;
+            selectedWords.appendChild(tag);
+          });
+      }
+    }
+
+    function checkWin() {
+      if (completed.size === placedWords.length) finishGame();
+    }
+
+    function finishGame() {
+      if (finished) return;
+      validateAllWords();
+      finished = true;
+      stopTimer();
+      gameStatus.textContent = "Terminado";
+      gameStatus.classList.add("finished");
+      disableBoard();
+      showResult();
+    }
+
+    function disableBoard() {
+      cells.forEach(({ input, cell }) => {
+        input.disabled = true;
+        cell.classList.add("locked");
+      });
+      validateAllBtn.disabled = true;
+      finishBtn.disabled = true;
+    }
+
+    function showResult() {
+      resultSummary.innerHTML = `
+        <strong>Nombre:</strong> ${escapeHtml(player)}<br>
+        <strong>Tiempo final:</strong> ${formatTime(seconds)}<br>
+        <strong>Palabras correctas:</strong> ${completed.size} de ${placedWords.length}<br>
+        <strong>Estado:</strong> ${completed.size === placedWords.length ? "Completado correctamente" : "Finalizado con palabras pendientes o incorrectas"}
+      `;
+      resultModal.classList.remove("hidden");
+    }
+
+    function escapeHtml(text) {
+      return text.replace(/[&<>'"]/g, char => ({
+        "&": "&amp;",
+        "<": "&lt;",
+        ">": "&gt;",
+        "'": "&#039;",
+        '"': "&quot;"
+      }[char]));
+    }
+  </script>
+</body>
+</html>
